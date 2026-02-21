@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="vi" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Penalty Alcohol Quiz</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@400;700&display=swap');
+    
+    * { box-sizing: border-box; }
+    
+    body {
+      font-family: 'Nunito', sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+    
+    .game-title {
+      font-family: 'Bangers', cursive;
+      text-shadow: 3px 3px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+    }
+    
+    .field {
+      background: linear-gradient(180deg, #00d084 0%, #00e896 50%, #00d084 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .field::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: repeating-linear-gradient(
+        90deg,
+        transparent,
+        transparent 40px,
+        rgba(255,255,255,0.03) 40px,
+        rgba(255,255,255,0.03) 80px
+      );
+    }
+    
+    .goal {
+      position: absolute;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 280px;
+      height: 120px;
+      border: 8px solid #fff;
+      border-bottom: none;
+      background: rgba(0,0,0,0.3);
+      border-radius: 5px 5px 0 0;
+    }
+    
+    .goal-net {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: 
+        repeating-linear-gradient(90deg, transparent, transparent 10px, rgba(255,255,255,0.2) 10px, rgba(255,255,255,0.2) 12px),
+        repeating-linear-gradient(0deg, transparent, transparent 10px, rgba(255,255,255,0.2) 10px, rgba(255,255,255,0.2) 12px);
+    }
+    
+    .goalkeeper {
+      position: absolute;
+      top: 70px;
+      left: 50%;
+      transform: translateX(-50%);
+      transition: all 0.3s ease;
+      z-index: 10;
+    }
+    
+    .goalkeeper.dive-left {
+      transform: translateX(-80px) rotate(-30deg);
+    }
+    
+    .goalkeeper.dive-right {
+      transform: translateX(30px) rotate(30deg);
+    }
+    
+    .goalkeeper.dive-center {
+      transform: translateX(-50%) translateY(-20px) scale(1.2);
+    }
+    
+    .ball {
+      position: absolute;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 40px;
+      height: 40px;
+      z-index: 5;
+      transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    }
+    
+    .ball.shoot-left {
+      bottom: 100px;
+      left: 25%;
+      transform: scale(0.6) rotate(-360deg);
+    }
+    
+    .ball.shoot-right {
+      bottom: 100px;
+      left: 75%;
+      transform: scale(0.6) rotate(360deg);
+    }
+    
+    .ball.shoot-center {
+      bottom: 110px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.5) rotate(720deg);
+    }
+    
+    .player {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 5;
+    }
+    
+    .player.kick {
+      animation: kickBall 0.5s ease;
+    }
+    
+    @keyframes kickBall {
+      0% { transform: translateX(-50%); }
+      30% { transform: translateX(-50%) rotate(-20deg); }
+      60% { transform: translateX(-50%) rotate(10deg); }
+      100% { transform: translateX(-50%); }
+    }
+    
+    .star {
+      position: absolute;
+      font-size: 24px;
+      animation: starFly 1s ease-out forwards;
+      pointer-events: none;
+      z-index: 100;
+    }
+    
+    @keyframes starFly {
+      0% {
+        opacity: 1;
+        transform: translateY(0) scale(0);
+      }
+      50% {
+        opacity: 1;
+        transform: translateY(-50px) scale(1.5);
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(-150px) scale(0.5);
+      }
+    }
+    
+    .btn-direction {
+      transition: all 0.2s ease;
+      font-family: 'Bangers', cursive;
+      letter-spacing: 2px;
+    }
+    
+    .btn-direction:hover {
+      transform: scale(1.1);
+    }
+    
+    .btn-direction:active {
+      transform: scale(0.95);
+    }
+    
+    .question-box {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      border: 3px solid #e94560;
+      box-shadow: 0 10px 30px rgba(233, 69, 96, 0.3);
+    }
+    
+    .score-display {
+      font-family: 'Bangers', cursive;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .result-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+    
+    .result-overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    
+    .bzz-text {
+      animation: shake 0.5s ease-in-out;
+      color: #ff4444;
+    }
+    
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-10px); }
+      75% { transform: translateX(10px); }
+    }
+    
+    .goal-text {
+      animation: goalCelebrate 0.8s ease;
+      color: #44ff44;
+    }
+    
+    @keyframes goalCelebrate {
+      0% { transform: scale(0); }
+      50% { transform: scale(1.3); }
+      100% { transform: scale(1); }
+    }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full overflow-auto">
+  <div class="min-h-full w-full bg-gradient-to-b from-gray-900 via-purple-900 to-gray-900 p-4">
+   <!-- Header -->
+   <div class="text-center mb-4">
+    <h1 id="gameTitle" class="game-title text-4xl md:text-5xl text-yellow-400 mb-2">⚽ PENALTY ALCOHOL QUIZ ⚽</h1>
+    <div class="flex justify-center gap-8 text-white">
+     <div class="bg-black/50 px-4 py-2 rounded-lg">
+      <span class="text-gray-400">Điểm:</span> <span id="score" class="score-display text-2xl ml-2">0</span>
+     </div>
+     <div class="bg-black/50 px-4 py-2 rounded-lg">
+      <span class="text-gray-400">Câu:</span> <span id="questionNum" class="score-display text-2xl ml-2">1/10</span>
+     </div>
+    </div>
+   </div><!-- Football Field -->
+   <div class="field relative w-full max-w-2xl mx-auto h-64 rounded-xl border-4 border-white/30 mb-4">
+    <!-- Goal -->
+    <div class="goal">
+     <div class="goal-net"></div>
+    </div><!-- Goalkeeper -->
+    <div id="goalkeeper" class="goalkeeper">
+     <svg width="60" height="80" viewbox="0 0 60 80">
+      <!-- Body --> <rect x="20" y="25" width="20" height="30" fill="#ff6b00" rx="3" /> <!-- Head --> <circle cx="30" cy="15" r="12" fill="#ffcc99" /> <!-- Arms --> <rect x="5" y="28" width="18" height="8" fill="#ff6b00" rx="3" /> <rect x="37" y="28" width="18" height="8" fill="#ff6b00" rx="3" /> <!-- Gloves --> <circle cx="5" cy="32" r="6" fill="#00ff00" /> <circle cx="55" cy="32" r="6" fill="#00ff00" /> <!-- Legs --> <rect x="22" y="55" width="7" height="20" fill="#333" rx="2" /> <rect x="31" y="55" width="7" height="20" fill="#333" rx="2" /> <!-- Face --> <circle cx="26" cy="13" r="2" fill="#333" /> <circle cx="34" cy="13" r="2" fill="#333" /> <path d="M 26 20 Q 30 24 34 20" stroke="#333" stroke-width="2" fill="none" />
+     </svg>
+    </div><!-- Ball -->
+    <div id="ball" class="ball">
+     <svg width="40" height="40" viewbox="0 0 40 40">
+      <circle cx="20" cy="20" r="18" fill="white" stroke="#333" stroke-width="2" /> <path d="M 20 2 L 20 12 M 20 28 L 20 38 M 2 20 L 12 20 M 28 20 L 38 20" stroke="#333" stroke-width="1" /> <polygon points="20,8 26,16 20,20 14,16" fill="#333" /> <polygon points="20,32 26,24 20,20 14,24" fill="#333" /> <polygon points="8,20 16,26 20,20 16,14" fill="#333" /> <polygon points="32,20 24,26 20,20 24,14" fill="#333" />
+     </svg>
+    </div><!-- Player -->
+    <div id="player" class="player">
+     <svg width="50" height="70" viewbox="0 0 50 70">
+      <!-- Body --> <rect x="15" y="22" width="20" height="25" fill="#0066ff" rx="3" /> <!-- Head --> <circle cx="25" cy="12" r="10" fill="#ffcc99" /> <!-- Hair --> <ellipse cx="25" cy="6" rx="8" ry="5" fill="#333" /> <!-- Arms --> <rect x="5" y="25" width="12" height="6" fill="#ffcc99" rx="2" /> <rect x="33" y="25" width="12" height="6" fill="#ffcc99" rx="2" /> <!-- Legs --> <rect x="17" y="47" width="7" height="18" fill="#0066ff" rx="2" /> <rect x="26" y="47" width="7" height="18" fill="#0066ff" rx="2" /> <!-- Shoes --> <ellipse cx="20" cy="67" rx="5" ry="3" fill="#333" /> <ellipse cx="30" cy="67" rx="5" ry="3" fill="#333" /> <!-- Face --> <circle cx="22" cy="11" r="1.5" fill="#333" /> <circle cx="28" cy="11" r="1.5" fill="#333" /> <path d="M 22 16 Q 25 19 28 16" stroke="#333" stroke-width="1.5" fill="none" />
+     </svg>
+    </div><!-- Stars container -->
+    <div id="starsContainer"></div>
+   </div><!-- Question Box -->
+   <div id="questionBox" class="question-box max-w-2xl mx-auto rounded-xl p-4 mb-4">
+    <p id="questionText" class="text-white text-lg md:text-xl text-center mb-4 font-bold"></p>
+    <div id="answers" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+   </div><!-- Direction Buttons -->
+   <div id="directionBtns" class="max-w-2xl mx-auto hidden">
+    <p class="text-white text-center mb-3 text-lg">🎯 Chọn hướng sút penalty!</p>
+    <div class="flex justify-center gap-4">
+     <button onclick="shoot('left')" class="btn-direction bg-gradient-to-r from-red-500 to-red-700 text-white px-6 py-3 rounded-xl text-xl shadow-lg"> ⬅️ TRÁI </button> <button onclick="shoot('center')" class="btn-direction bg-gradient-to-r from-yellow-500 to-yellow-700 text-white px-6 py-3 rounded-xl text-xl shadow-lg"> ⬆️ GIỮA </button> <button onclick="shoot('right')" class="btn-direction bg-gradient-to-r from-blue-500 to-blue-700 text-white px-6 py-3 rounded-xl text-xl shadow-lg"> PHẢI ➡️ </button>
+    </div>
+   </div><!-- Result Message -->
+   <div id="resultMessage" class="text-center text-2xl font-bold h-12"></div><!-- Game Over Overlay -->
+   <div id="gameOverlay" class="result-overlay">
+    <div class="bg-gradient-to-br from-gray-800 to-gray-900 p-8 rounded-2xl text-center border-4 border-yellow-500 max-w-md mx-4">
+     <h2 class="game-title text-4xl text-yellow-400 mb-4">🏆 KẾT THÚC! 🏆</h2>
+     <p class="text-white text-xl mb-2">Điểm của bạn:</p>
+     <p id="finalScore" class="score-display text-6xl mb-4">0</p>
+     <p id="finalMessage" class="text-gray-300 text-lg mb-6"></p><button onclick="restartGame()" class="btn-direction bg-gradient-to-r from-green-500 to-green-700 text-white px-8 py-4 rounded-xl text-2xl shadow-lg"> 🔄 CHƠI LẠI </button>
+    </div>
+   </div>
+  </div>
+  <script>
+    const defaultConfig = {
+      game_title: '⚽ PENALTY ALCOHOL QUIZ ⚽'
+    };
+    
+    // Alcohol quiz questions
+    const questions = [
+      // Tính chất hóa học
+      {
+        question: "Công thức hóa học của ethanol (rượu uống) là gì?",
+        answers: ["C₂H₅OH", "C₂H₆O", "CH₃OH", "C₃H₈O"],
+        correct: 0
+      },
+      {
+        question: "Alcohol ethanol có bao nhiêu nguyên tử carbon?",
+        answers: ["2 nguyên tử carbon", "1 nguyên tử carbon", "3 nguyên tử carbon", "4 nguyên tử carbon"],
+        correct: 0
+      },
+      {
+        question: "Nhóm chức năng –OH trong cấu trúc alcohol được gọi là gì?",
+        answers: ["Nhóm hydroxyl", "Nhóm carboxyl", "Nhóm aldehyde", "Nhóm ketone"],
+        correct: 0
+      },
+      {
+        question: "Phản ứng oxy hóa alcohol ethanol tạo ra chất nào?",
+        answers: ["Acetaldehyde (Ethanal)", "Acetic acid", "Acetone", "Methanol"],
+        correct: 0
+      },
+      {
+        question: "Methanol (alcohol dùng công nghiệp) có công thức gì?",
+        answers: ["CH₃OH", "C₂H₅OH", "C₃H₇OH", "C₄H₉OH"],
+        correct: 0
+      },
+      
+      // Tính chất vật lý
+      {
+        question: "Nhiệt độ sôi của ethanol là bao nhiêu?",
+        answers: ["78°C", "100°C", "56°C", "120°C"],
+        correct: 0
+      },
+      {
+        question: "Tính chất nào là ĐÚNG về ethanol?",
+        answers: ["Là chất lỏng, không màu, có mùi đặc trưng", "Là chất rắn, trắng muốt", "Là chất khí, mùi hương thơm", "Là chất trong suốt, không mùi"],
+        correct: 0
+      },
+      {
+        question: "Khối lượng riêng của ethanol so với nước như thế nào?",
+        answers: ["Nhỏ hơn nước (≈0,79 g/cm³)", "Bằng nước (1 g/cm³)", "Lớn hơn nước (1,2 g/cm³)", "Bằng 2 lần nước"],
+        correct: 0
+      },
+      {
+        question: "Alcohol ethanol có hòa tan như thế nào trong nước?",
+        answers: ["Hòa tan hoàn toàn (có liên kết hydrogen)", "Không hòa tan", "Hòa tan một phần", "Lắng cặn ngay lập tức"],
+        correct: 0
+      },
+      {
+        question: "Điểm đông của ethanol là bao nhiêu?",
+        answers: ["-114°C", "0°C", "32°C", "-78°C"],
+        correct: 0
+      },
+      
+      // Tên gọi thay thế
+      {
+        question: "Tên IUPAC của ethanol (rượu uống) là gì?",
+        answers: ["Ethan-1-ol", "Ethyl alcohol", "Grain alcohol", "Methyl carbinol"],
+        correct: 0
+      },
+      {
+        question: "Alcohol dùng để sát trùng trong y tế được gọi là?",
+        answers: ["Ethanol 70% (Alcohol y tế)", "Isopropanol", "Methanol", "Glycerin"],
+        correct: 0
+      },
+      {
+        question: "Tên thường gọi của methanol là gì?",
+        answers: ["Alcohol dùng công nghiệp / Wood alcohol", "Ethyl alcohol", "Grain alcohol", "Rubbing alcohol"],
+        correct: 0
+      },
+      {
+        question: "Rượu ngoại từ lúa mạch được gọi là gì?",
+        answers: ["Whiskey / Whisky", "Vodka", "Gin", "Rum"],
+        correct: 0
+      },
+      {
+        question: "Tên gọi khác của ethanol trong công nghiệp là?",
+        answers: ["Ethyl alcohol / Grain alcohol", "Isopropyl alcohol", "Butyl alcohol", "Propyl alcohol"],
+        correct: 0
+      },
+      {
+        question: "Alcohol dùng trong sơn, dung dịch tẩy rửa được gọi là?",
+        answers: ["Isopropanol (Isopropyl alcohol)", "Ethanol", "Methanol", "Acetone"],
+        correct: 0
+      },
+      {
+        question: "Methanol còn được gọi là gì trong tiếng Anh?",
+        answers: ["Wood alcohol", "Grain alcohol", "Rubbing alcohol", "Ethyl alcohol"],
+        correct: 0
+      },
+      {
+        question: "Ethanol trong hóa học khí được gọi là gì?",
+        answers: ["Ethyl alcohol vapor / Alcohol vapor", "Ethane", "Ethene", "Acetylene"],
+        correct: 0
+      }
+    ];
+    
+    let currentQuestion = 0;
+    let score = 0;
+    let selectedAnswer = null;
+    let isCorrect = false;
+    let gameQuestions = [];
+    
+    function shuffleArray(array) {
+      const shuffled = [...array];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      return shuffled;
+    }
+    
+    function initGame() {
+      gameQuestions = shuffleArray(questions).slice(0, 10);
+      currentQuestion = 0;
+      score = 0;
+      updateScore();
+      showQuestion();
+    }
+    
+    function showQuestion() {
+      if (currentQuestion >= gameQuestions.length) {
+        endGame();
+        return;
+      }
+      
+      const q = gameQuestions[currentQuestion];
+      document.getElementById('questionText').textContent = q.question;
+      document.getElementById('questionNum').textContent = `${currentQuestion + 1}/${gameQuestions.length}`;
+      
+      const answersDiv = document.getElementById('answers');
+      answersDiv.innerHTML = '';
+      
+      const shuffledIndexes = shuffleArray([0, 1, 2, 3]);
+      const newCorrectIndex = shuffledIndexes.indexOf(q.correct);
+      
+      shuffledIndexes.forEach((originalIndex, displayIndex) => {
+        const btn = document.createElement('button');
+        btn.className = 'bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white p-3 rounded-lg text-left transition-all transform hover:scale-105 font-semibold';
+        btn.textContent = q.answers[originalIndex];
+        btn.onclick = () => selectAnswer(displayIndex, newCorrectIndex);
+        answersDiv.appendChild(btn);
+      });
+      
+      document.getElementById('questionBox').classList.remove('hidden');
+      document.getElementById('directionBtns').classList.add('hidden');
+      document.getElementById('resultMessage').innerHTML = '';
+      
+      // Reset positions
+      document.getElementById('ball').className = 'ball';
+      document.getElementById('goalkeeper').className = 'goalkeeper';
+      document.getElementById('player').classList.remove('kick');
+    }
+    
+    function selectAnswer(selected, correct) {
+      selectedAnswer = selected;
+      isCorrect = selected === correct;
+      
+      // Highlight selected answer
+      const answers = document.getElementById('answers').children;
+      for (let i = 0; i < answers.length; i++) {
+        answers[i].disabled = true;
+        if (i === selected) {
+          answers[i].className = isCorrect 
+            ? 'bg-gradient-to-r from-green-600 to-green-700 text-white p-3 rounded-lg text-left font-semibold ring-4 ring-green-400'
+            : 'bg-gradient-to-r from-red-600 to-red-700 text-white p-3 rounded-lg text-left font-semibold ring-4 ring-red-400';
+        }
+        if (i === correct && !isCorrect) {
+          answers[i].className = 'bg-gradient-to-r from-green-600 to-green-700 text-white p-3 rounded-lg text-left font-semibold';
+        }
+      }
+      
+      setTimeout(() => {
+        document.getElementById('questionBox').classList.add('hidden');
+        document.getElementById('directionBtns').classList.remove('hidden');
+      }, 1000);
+    }
+    
+    function shoot(direction) {
+      const ball = document.getElementById('ball');
+      const goalkeeper = document.getElementById('goalkeeper');
+      const player = document.getElementById('player');
+      
+      player.classList.add('kick');
+      
+      // Ball animation
+      ball.classList.add(`shoot-${direction}`);
+      
+      setTimeout(() => {
+        if (isCorrect) {
+          // Goal! Goalkeeper dives wrong way
+          const wrongDirections = ['left', 'right', 'center'].filter(d => d !== direction);
+          const goalkeeperDirection = wrongDirections[Math.floor(Math.random() * wrongDirections.length)];
+          goalkeeper.classList.add(`dive-${goalkeeperDirection}`);
+          
+          setTimeout(() => {
+            score += 10;
+            updateScore();
+            showGoalCelebration();
+            createStars();
+          }, 300);
+        } else {
+          // Save! Goalkeeper catches the ball
+          goalkeeper.classList.add(`dive-${direction}`);
+          
+          setTimeout(() => {
+            showSaveResult();
+          }, 300);
+        }
+      }, 100);
+      
+      document.getElementById('directionBtns').classList.add('hidden');
+      
+      setTimeout(() => {
+        currentQuestion++;
+        showQuestion();
+      }, 2500);
+    }
+    
+    function createStars() {
+      const container = document.getElementById('starsContainer');
+      const colors = ['#FFD700', '#FFA500', '#FFFF00', '#FFE55C'];
+      
+      for (let i = 0; i < 20; i++) {
+        setTimeout(() => {
+          const star = document.createElement('div');
+          star.className = 'star';
+          star.textContent = '⭐';
+          star.style.left = `${Math.random() * 80 + 10}%`;
+          star.style.top = `${Math.random() * 40 + 20}%`;
+          star.style.color = colors[Math.floor(Math.random() * colors.length)];
+          star.style.fontSize = `${Math.random() * 20 + 20}px`;
+          container.appendChild(star);
+          
+          setTimeout(() => star.remove(), 1000);
+        }, i * 50);
+      }
+    }
+    
+    function showGoalCelebration() {
+      const resultMsg = document.getElementById('resultMessage');
+      resultMsg.innerHTML = '<span class="goal-text">⚽ GOOOAAAL!!! 🎉</span>';
+    }
+    
+    function showSaveResult() {
+      const resultMsg = document.getElementById('resultMessage');
+      resultMsg.innerHTML = '<span class="bzz-text">BZZZZZZZZZ! ❌ THỦ MÔN BẮT ĐƯỢC!</span>';
+    }
+    
+    function updateScore() {
+      document.getElementById('score').textContent = score;
+    }
+    
+    function endGame() {
+      document.getElementById('finalScore').textContent = score;
+      
+      let message = '';
+      if (score >= 80) {
+        message = '🌟 Xuất sắc! Bạn hiểu rất rõ về Alcohol!';
+      } else if (score >= 50) {
+        message = '👍 Tốt lắm! Hãy tiếp tục học hỏi thêm!';
+      } else {
+        message = '📚 Cần tìm hiểu thêm về tác hại của Alcohol nhé!';
+      }
+      
+      document.getElementById('finalMessage').textContent = message;
+      document.getElementById('gameOverlay').classList.add('show');
+    }
+    
+    function restartGame() {
+      document.getElementById('gameOverlay').classList.remove('show');
+      initGame();
+    }
+    
+    // Element SDK initialization
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange: async (config) => {
+          document.getElementById('gameTitle').textContent = config.game_title || defaultConfig.game_title;
+        },
+        mapToCapabilities: (config) => ({
+          recolorables: [],
+          borderables: [],
+          fontEditable: undefined,
+          fontSizeable: undefined
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ['game_title', config.game_title || defaultConfig.game_title]
+        ])
+      });
+    }
+    
+    // Start game
+    initGame();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9d16ead2f14881fb',t:'MTc3MTY4Mzk3MS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
